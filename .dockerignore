@@ -1,0 +1,26 @@
+# .dockerignore for the moneta-mcp-auth named build context. Strip the
+# ephemeral tooling artefacts so consumers (e.g. surfsense-mcp-server's
+# Dockerfile pulling this in via `--build-context monetaauth=...`) see
+# only the package source and metadata.
+
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+dist/
+build/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+*.egg-info/
+
+# Tests aren't needed inside the consumer image — the lib's own tests run
+# in CI from its own checkout.
+tests/
+
+# OS / editor noise
+**/.DS_Store
+.git/
+.idea/
+.vscode/

@@ -1,0 +1,54 @@
+[project]
+name = "moneta-mcp-auth"
+version = "0.1.0"
+description = "Shared mPass / AWS Cognito SSO scaffolding for Moneta MCP servers."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Hunzlah Malik", email = "50262751+hunzlahmalik@users.noreply.github.com" },
+]
+keywords = ["mcp", "fastmcp", "cognito", "oauth", "moneta", "mpass"]
+
+dependencies = [
+    "fastmcp>=3.2.0,<4.0.0",
+    "starlette>=0.37.0",
+    # Pinned to the same range surfsense-mcp uses; see storage.py for why.
+    "py-key-value-aio[valkey]>=0.4.4,<0.5.0",
+    "cryptography>=41.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.1.0",
+]
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["moneta_mcp_auth*"]
+
+[tool.setuptools.package-data]
+moneta_mcp_auth = ["py.typed"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
