@@ -4,7 +4,7 @@ name: Publish moneta-mcp-auth to PyPI
 # main, then run this workflow. Authentication uses PyPI Trusted Publishing
 # (OIDC) — no token in repo secrets. Set up the trusted publisher on
 # pypi.org → moneta-mcp-auth project → Publishing → Add trusted publisher:
-#   - Owner: arbisoft
+#   - Owner: Pressingly
 #   - Repository: moneta-mcp-auth
 #   - Workflow: publish-pypi.yml
 #   - Environment: pypi

@@ -52,11 +52,11 @@ publishes use Trusted Publishing (OIDC) — no token in repo secrets.
 1. Reserve `moneta-mcp-auth` on PyPI by uploading `0.0.1` from a local
    machine: `python -m build && twine upload --repository pypi dist/*`
    (use a personal account; transfer ownership later if needed).
-   Alternative: ask someone with the `pressingly`/`arbisoft` org PyPI
-   account to do the first upload.
+   Alternative: ask someone with a Pressingly-org PyPI account to do
+   the first upload.
 2. On pypi.org → moneta-mcp-auth project → Publishing → Add a Trusted
    Publisher:
-   - **Owner**: `arbisoft`
+   - **Owner**: `Pressingly`
    - **Repository name**: `moneta-mcp-auth`
    - **Workflow filename**: `publish-pypi.yml`
    - **Environment name**: `pypi`
