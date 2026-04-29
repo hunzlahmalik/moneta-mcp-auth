@@ -1,28 +1,38 @@
 name: Publish moneta-mcp-auth to PyPI
 
-# Manual trigger only — bump the version in pyproject.toml, commit, then
-# run this workflow. The package has no [tool.uv.sources] override of its
-# own (it's the source of truth, not a consumer), so the built wheel's
-# Requires-Dist matches pyproject.toml verbatim.
+# Manual trigger only. Bump the version in pyproject.toml, commit + push to
+# main, then run this workflow. Authentication uses PyPI Trusted Publishing
+# (OIDC) — no token in repo secrets. Set up the trusted publisher on
+# pypi.org → moneta-mcp-auth project → Publishing → Add trusted publisher:
+#   - Owner: arbisoft
+#   - Repository: moneta-mcp-auth
+#   - Workflow: publish-pypi.yml
+#   - Environment: pypi
+#
+# The first publish has to be manual (twine + token) because the project
+# doesn't exist yet on PyPI. Once it does, switch the workflow on the PyPI
+# side and subsequent publishes are token-free.
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: write
+  id-token: write   # required for PyPI Trusted Publishing (OIDC)
 
 jobs:
-  publish:
+  build:
+    name: Build sdist + wheel
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       - name: Install build tooling
         run: |
@@ -32,14 +42,15 @@ jobs:
       - name: Build sdist + wheel
         run: python -m build
 
-      - name: Verify wheel does NOT carry workspace sources
+      - name: Verify wheel does NOT carry workspace/path metadata
         # Sanity check: [tool.uv.sources] is dev-only metadata. If it ever
-        # leaks into the published wheel, downstream consumers would try to
-        # resolve a workspace dep at install time and fail.
+        # leaks into the published wheel, downstream `pip install` would try
+        # to resolve a sibling path at install time and fail.
         run: |
           set -euo pipefail
           WHEEL=$(ls dist/*.whl | head -1)
-          if python -m zipfile -l "$WHEEL" | grep -E "uv\.sources|workspace"; then
+          python -m zipfile -e "$WHEEL" /tmp/whl
+          if grep -RqE "uv\.sources|file://" /tmp/whl/*.dist-info/METADATA; then
             echo "Wheel contains workspace metadata — refusing to publish." >&2
             exit 1
           fi
@@ -47,18 +58,49 @@ jobs:
       - name: Check distribution metadata
         run: twine check dist/*
 
-      - name: Publish to PyPI
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN_MONETA_MCP_AUTH }}
-        run: python -m twine upload dist/*
+      - name: Upload dist artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    name: Publish to PyPI (OIDC)
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/moneta-mcp-auth/
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download dist artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to PyPI via Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  release:
+    name: Create GitHub Release
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Get version from pyproject.toml
         id: package-version
         run: |
           VERSION=$(grep "^version = " pyproject.toml | cut -d'"' -f2 | head -1)
           if [ -z "$VERSION" ]; then
-            echo "Error: Could not extract version from pyproject.toml"
+            echo "Error: Could not extract version from pyproject.toml" >&2
             exit 1
           fi
           echo "current-version=$VERSION" >> "$GITHUB_OUTPUT"

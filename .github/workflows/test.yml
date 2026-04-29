@@ -1,0 +1,55 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: pytest (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install package + dev deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint (ruff check)
+        run: ruff check moneta_mcp_auth tests
+
+      - name: Format check (ruff format --check)
+        run: ruff format --check moneta_mcp_auth tests
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Verify wheel build is clean
+        # Catches future regressions where the wheel METADATA leaks anything
+        # other than the project's declared [project.dependencies].
+        run: |
+          pip install build
+          python -m build --wheel --outdir /tmp/dist
+          WHEEL=$(ls /tmp/dist/*.whl | head -1)
+          python -m zipfile -e "$WHEEL" /tmp/whl
+          if grep -RqE "uv\.sources|file://" /tmp/whl/*.dist-info/METADATA; then
+            echo "Wheel METADATA leaks workspace/path metadata — failing build." >&2
+            exit 1
+          fi

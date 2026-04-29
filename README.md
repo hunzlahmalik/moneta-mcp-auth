@@ -91,6 +91,37 @@ Valkey/Redis.)
   off the validated token and inject it as a trusted header — your backend
   must then trust that header on its internal-network boundary.
 
+## Version compatibility
+
+| `moneta-mcp-auth` | `fastmcp` | `surfsense-mcp-server` | Notes |
+|---|---|---|---|
+| `0.1.x` | `>=3.2,<4` | `0.1.x` | Initial release. |
+
+The lib follows semver; pre-1.0, breaking changes bump the minor version
+(`0.1.x → 0.2.0`) so consumer pins (`>=0.1.0,<0.2.0`) force an opt-in.
+
+## Releasing
+
+The lib publishes to PyPI on manual workflow dispatch via Trusted Publishing
+(OIDC). Per-release flow:
+
+1. Bump `version` in `pyproject.toml`.
+2. Update the compatibility table above if the supported `fastmcp` range
+   changed.
+3. Commit + push to `main` (CI must be green).
+4. GitHub → Actions → "Publish moneta-mcp-auth to PyPI" → **Run workflow**.
+5. Workflow builds, validates wheel METADATA is clean, publishes via OIDC,
+   creates a GitHub Release tagged `v<version>`.
+6. Notify consumer maintainers if the change is breaking.
+
+The first publish is bootstrap-only — see `CONTRIBUTING.md` for the
+one-time PyPI Trusted Publishing setup.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for semver policy, local commands,
+and PR checklist.
+
 ## License
 
 MIT.
